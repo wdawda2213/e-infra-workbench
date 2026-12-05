@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>e基建 2.0 · 工程智慧工作台</title>
+<style>
+  :root {
+    --rail: #f4f5f7;
+    --canvas: #fafafb;
+    --surface: #ffffff;
+    --line: #e5e7eb;
+    --line-subtle: #f0f1f4;
+    --ink: #111827;
+    --ink-2: #4b5563;
+    --ink-3: #8c95a6;
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --accent-soft: #eff6ff;
+    --ok: #047857; --ok-soft: #ecfdf5;
+    --warn: #b45309; --warn-soft: #fffbeb;
+    --err: #b91c1c; --err-soft: #fef2f2;
+    --r-sm: 6px;
+    --r-md: 8px;
+    --r-lg: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--canvas); color: var(--ink);
+    font-size: 13px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ── 左侧精炼石灰色导航轨 ── */
+  .rail {
+    width: 214px; flex-shrink: 0;
+    background: var(--rail);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    padding: 16px 10px 12px;
+    user-select: none;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 10px 16px;
+  }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-name { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+
+  .rail-sec {
+    font-size: 11px; font-weight: 500; color: var(--ink-3);
+    padding: 12px 10px 5px;
+  }
+  .nav-btn {
+    width: 100%; display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; border-radius: var(--r-md);
+    border: none; background: transparent; color: var(--ink-2);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    text-align: left; margin-bottom: 2px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .nav-btn svg { width: 16px; height: 16px; stroke: currentColor; flex-shrink: 0; opacity: 0.78; }
+  .nav-btn:hover { background: rgba(17,24,39,0.045); color: var(--ink); }
+  .nav-btn.active {
+    background: var(--surface); color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(17,24,39,0.06), inset 0 0 0 1px var(--line);
+  }
+  .nav-btn.active svg { stroke: var(--accent); opacity: 1; }
+
+  .rail-foot {
+    margin-top: auto; padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .silent-switch {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: var(--r-md);
+    background: var(--surface); border: 1px solid var(--line);
+    cursor: pointer; font-size: 12px; color: var(--ink-2);
+    transition: border-color 0.15s;
+  }
+  .silent-switch:hover { border-color: #cbd5e1; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+  .status-dot.on { background: #10b981; }
+  .status-dot.off { background: #f59e0b; }
+
+  /* ── 右侧工作画布 ── */
+  .stage { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .topbar {
+    height: 52px; background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; flex-shrink: 0;
+  }
+  .tb-left { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .tb-title { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .tb-desc { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-right { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 11px; border-radius: var(--r-sm);
+    border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .icon-btn svg { width: 14px; height: 14px; stroke: currentColor; }
+  .icon-btn:hover { background: var(--rail); color: var(--ink); border-color: #d1d5db; }
+
+  .prog-track { height: 2px; background: transparent; width: 100%; flex-shrink: 0; }
+  .prog-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+
+  .scroll-body { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
+  .container { max-width: 1180px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── 表面与表单 ── */
+  .box {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(17,24,39,0.025);
+  }
+  .box-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .box-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .box-hint { font-size: 12px; color: var(--ink-3); }
+
+  .row { display: grid; gap: 12px; }
+  .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .span-2 { grid-column: span 2; }
+
+  .field label {
+    display: block; font-size: 12px; font-weight: 500;
+    color: var(--ink-2); margin-bottom: 5px;
+  }
+  .input-grp { display: flex; gap: 6px; }
+  input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%; height: 34px; padding: 0 10px;
+    border: 1px solid #d1d5db; border-radius: var(--r-sm);
+    font-size: 13px; color: var(--ink); background: #fff; outline: none;
+    font-family: inherit;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.10);
+  }
+  input::placeholder { color: #9ca3af; }
+
+  .opt-bar {
+    display: flex; flex-wrap: wrap; gap: 8px 18px;
+    padding-top: 12px; margin-top: 12px;
+    border-top: 1px solid var(--line-subtle);
+  }
+  .chk {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none;
+  }
+  .chk input { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+
+  /* ── 按钮体系 ── */
+  .actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 14px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 34px; padding: 0 14px; border-radius: var(--r-sm);
+    font-size: 13px; font-weight: 500; font-family: inherit;
+    cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-soft { background: var(--accent-soft); color: var(--accent); border-color: #dbeafe; }
+  .btn-soft:hover:not(:disabled) { background: #dbeafe; }
+  .btn-outline { background: #fff; color: var(--ink-2); border-color: #d1d5db; }
+  .btn-outline:hover:not(:disabled) { background: var(--rail); color: var(--ink); }
+
+  /* ── 统一指标条（瑞士极简竖线分隔，告别杂乱卡片） ── */
+  .metric-strip {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r-lg); margin-bottom: 14px; overflow: hidden;
+  }
+  .metric {
+    padding: 12px 16px; border-right: 1px solid var(--line-subtle);
+  }
+  .metric:last-child { border-right: none; }
+  .m-lbl { font-size: 11.5px; color: var(--ink-3); }
+  .m-val {
+    font-size: 21px; font-weight: 700; color: var(--ink);
+    margin-top: 3px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  }
+  .m-sub { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+
+  /* ── 子页签与数据表 ── */
+  .tabs {
+    display: flex; align-items: center; gap: 4px;
+    border-bottom: 1px solid var(--line); margin: -4px 0 12px;
+  }
+  .tab {
+    padding: 8px 12px; font-size: 12.5px; font-weight: 500;
+    color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: color 0.12s, border-color 0.12s;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+
+  .tbl-box {
+    max-height: 410px; overflow: auto;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+  th {
+    position: sticky; top: 0; background: #f8f9fb;
+    padding: 9px 12px; text-align: left; font-weight: 600;
+    color: var(--ink-2); border-bottom: 1px solid var(--line); z-index: 2;
+    white-space: nowrap;
+  }
+  td {
+    padding: 9px 12px; border-bottom: 1px solid var(--line-subtle);
+    vertical-align: middle; color: var(--ink);
+  }
+  tbody tr:hover td { background: #f9fafb; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.err { background: var(--err-soft); color: var(--err); }
+  .tag.info { background: var(--accent-soft); color: var(--accent); }
+  /* 易建通黄/绿/蓝/红图例配色 */
+  .tag.yjt-yellow { background: #FEF08A; color: #854D0E; border: 1px solid #FDE047; }
+  .tag.yjt-green { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+  .tag.yjt-blue { background: #BAE6FD; color: #075985; border: 1px solid #38BDF8; }
+  .tag.yjt-red { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+  .tag.yjt-orange { background: #FFEDD5; color: #9A3412; border: 1px solid #FDBA74; }
+  .tag.yjt-gray { background: #F3F4F6; color: #4B5563; border: 1px solid #E5E7EB; }
+  .yjt-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  .f-pill {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink-2); user-select: none;
+  }
+  .f-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .plat-cluster { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+  .plat-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: #f59e0b; }
+  .plat-dot.ok { background: #10b981; }
+  .plat-dot.err { background: #ef4444; }
+  .plat-card {
+    border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px;
+    background: #fafbfc; margin-bottom: 10px;
+  }
+  .plat-card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .plat-card-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+  /* ── 折叠高级规则区 ── */
+  .collapse-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-subtle); }
+  .collapse-panel.open { display: block; }
+
+  /* ── 日志抽屉与底栏 ── */
+  .log-drawer {
+    display: none; height: 148px; background: #111827; color: #d1d5db;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 11.5px;
+    padding: 10px 20px; overflow-y: auto; border-top: 1px solid #1f2937; flex-shrink: 0;
+    line-height: 1.55;
+  }
+  .log-drawer.open { display: block; }
+  .statusbar {
+    height: 32px; background: var(--surface); border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 12px; color: var(--ink-2); flex-shrink: 0;
+  }
+
+  /* ── 模态框与轻提示 ── */
+  .mask {
+    display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.38);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .mask.open { display: flex; }
+  .dialog {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    width: 410px; padding: 20px 22px;
+    box-shadow: 0 20px 48px rgba(17,24,39,0.18);
+  }
+  .dialog h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+
+  .toast {
+    position: fixed; right: 20px; bottom: 44px;
+    background: #111827; color: #fff;
+    padding: 9px 14px; border-radius: var(--r-md);
+    font-size: 12.5px; opacity: 0; transform: translateY(8px);
+    transition: opacity 0.18s, transform 0.18s; pointer-events: none; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  pre.out-text {
+    margin: 0; background: #f8f9fb; border: 1px solid var(--line);
+    border-radius: var(--r-md); padding: 12px 14px;
+    font-family: inherit; white-space: pre-wrap; font-size: 12.5px;
+    color: var(--ink); max-height: 300px; overflow: auto; line-height: 1.65;
+  }
+  .empty-cell { text-align: center; color: var(--ink-3); padding: 34px 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧导航轨 -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">e基建工作台</div>
+        <div class="brand-sub">攀西～川南 · 川2标</div>
+      </div>
+    </div>
+
+    <div class="rail-sec">作业管控</div>
+    <button class="nav-btn active" onclick="switchTab('daily_plan', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>日计划审批</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('report_sys', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>日报系统审批</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('yjt', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+      <span>易建通核查</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('team_export', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>班组数据导出</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('radar', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="4"/></svg>
+      <span>人员异动雷达</span>
+    </button>
+
+    <div class="rail-sec">日报与影像</div>
+    <button class="nav-btn" onclick="switchTab('zbh', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg>
+      <span>站班会照片</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('px_report', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>进度日报生成</span>
+    </button>
+
+    <div class="rail-foot">
+      <div class="silent-switch" style="cursor:default;margin-bottom:2px">
+        <span><span id="brDot" class="status-dot off"></span><span>常驻引擎</span></span>
+        <span id="brState" style="font-weight:600;color:var(--ink-2)">启动中</span>
+      </div>
+      <div class="silent-switch" onclick="toggleSilent()" title="后台离屏静默运行浏览器，绝不弹出干扰窗口">
+        <span><span id="silentDot" class="status-dot on"></span><span id="silentLbl">后台静默</span></span>
+        <span id="silentState" style="font-weight:600;color:#047857">开启</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右侧主画布 -->
+  <div class="stage">
+    <header class="topbar">
+      <div class="tb-left">
+        <span id="pageTitle" class="tb-title">日计划审批</span>
+        <span id="pageDesc" class="tb-desc">纯接口审批、自动关联监理项目部、同票合并对账</span>
+      </div>
+      <div class="tb-right">
+        <button class="icon-btn" onclick="openCredModal()" title="统一管理 e基建 / 日报系统 / 易建通 三平台登录">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>多平台账号中心</span>
+          <span class="plat-cluster">
+            <span><i id="dot_ej" class="plat-dot"></i>e基建</span>
+            <span><i id="dot_rs" class="plat-dot"></i>日报</span>
+            <span><i id="dot_yjt" class="plat-dot"></i>易建通</span>
+          </span>
+        </button>
+        <button class="icon-btn" onclick="toggleLogDrawer()">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>运行日志</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="prog-track"><div id="progBar" class="prog-fill"></div></div>
+
+    <div class="scroll-body">
+      <div class="container">
+
+        <!-- ════ 1. 日计划审批 ════ -->
+        <section id="view-daily_plan" class="view active">
+          <div class="box">
+            <div class="row cols-4">
+              <div class="field span-2">
+                <label>明日施工计划表（.xlsx / .csv，自动定位表2并跳过留存区）</label>
+                <div class="input-grp">
+                  <input id="dp_table" type="text" placeholder="选择每日施工计划表格…" />
+                  <button class="btn btn-outline" onclick="pickPath('dp_table','excel')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>提报日期</label>
+                <input id="dp_apply_date" type="text" />
+              </div>
+              <div class="field">
+                <label>目标计划作业日期</label>
+                <input id="dp_target_date" type="text" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-soft task-btn" onclick="runDailyPlan(true)">预演核对</button>
+              <button class="btn btn-primary task-btn" onclick="runDailyPlan(false)">一键接口审批</button>
+              <button class="btn btn-outline" onclick="toggleDpRules()">规则设置</button>
+              <label class="chk" style="margin-left:6px">
+                <input id="dp_loop" type="checkbox" onchange="toggleDpLoop()" /> 循环监听
+                <input id="dp_interval" type="number" value="120" min="30" max="1800" style="width:62px;height:28px;padding:0 6px" /> 秒
+              </label>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button id="dp_btn_copy" class="btn btn-outline" disabled onclick="copyDpBrief()">复制催报名单</button>
+                <button id="dp_btn_html" class="btn btn-outline" disabled onclick="openLast('dp_html')">HTML报告</button>
+                <button id="dp_btn_xlsx" class="btn btn-outline" disabled onclick="openLast('dp_xlsx')">Excel台账</button>
+              </div>
+            </div>
+
+            <!-- 可折叠规则区，保持主视区简洁 -->
+            <div id="dp_rules_panel" class="collapse-panel">
+              <div class="row cols-3">
+                <div class="field">
+                  <label>自动通过风险等级门槛</label>
+                  <select id="dp_risk">
+                    <option value="1">1级及以上全自动通过（全部等级）</option>
+                    <option value="2">2级及以下自动通过（一级留人工）</option>
+                    <option value="3">3级及以下自动通过（一二级留人工）</option>
+                    <option value="4">仅4/5级自动通过（三级及以上留人工）</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>不符合规则处理方式</label>
+                  <select id="dp_fail_action">
+                    <option value="skip">跳过不审（留给人工，推荐）</option>
+                    <option value="reject">自动接口退回（自动填现场口吻原因）</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>拦截黑名单（负责人姓名，逗号分隔）</label>
+                  <input id="dp_blacklist" type="text" placeholder="可选，如：张三, 李四" />
+                </div>
+              </div>
+              <div class="opt-bar">
+                <label class="chk"><input id="dp_next_day" type="checkbox" checked /> 计划类型=次日</label>
+                <label class="chk"><input id="dp_not_over" type="checkbox" checked /> 跨天计划=否</label>
+                <label class="chk"><input id="dp_chk_date" type="checkbox" checked /> 校验作业日期</label>
+                <label class="chk"><input id="dp_chk_tower" type="checkbox" checked /> 核对塔号</label>
+                <label class="chk"><input id="dp_chk_proc" type="checkbox" checked /> 12类工序精确匹配</label>
+                <label class="chk"><input id="dp_opt_trans" type="checkbox" checked /> 人力/车辆运输可报可不报</label>
+                <label class="chk"><input id="dp_chk_split" type="checkbox" checked /> 拦截票号不一致与重复提报（同票放行）</label>
+                <label class="chk"><input id="dp_block_inc" type="checkbox" /> 班组漏报分项时暂停整组通过</label>
+              </div>
+            </div>
+          </div>
+
+          <div id="dp_metrics" class="metric-strip" style="display:none">
+            <div class="metric"><div class="m-lbl">系统卡片 / 真实计划</div><div id="k_cards" class="m-val">0 / 0</div><div id="k_diff" class="m-sub">无同票拆单误差</div></div>
+            <div class="metric"><div class="m-lbl">本次待审明细</div><div id="k_tot" class="m-val">0</div><div class="m-sub">已自动跳过已流转</div></div>
+            <div class="metric"><div class="m-lbl">符合通过</div><div id="k_pass" class="m-val" style="color:var(--ok)">0</div><div class="m-sub">规则全部命中</div></div>
+            <div class="metric"><div class="m-lbl">拦截不符</div><div id="k_fail" class="m-val" style="color:var(--err)">0</div><div class="m-sub">跳过或退回</div></div>
+            <div class="metric"><div class="m-lbl">已齐报班组</div><div id="k_comp" class="m-val" style="color:var(--ok)">0/0</div><div class="m-sub">计划班组齐报率</div></div>
+            <div class="metric"><div class="m-lbl">未报 / 漏项班组</div><div id="k_miss" class="m-val" style="color:var(--warn)">0 / 0</div><div class="m-sub">整组未报 / 漏项异常</div></div>
+          </div>
+
+          <div class="box">
+            <div class="tabs">
+              <div id="st_detail" class="tab active" onclick="switchDpSub('detail')">待审批核对明细</div>
+              <div id="st_miss" class="tab" onclick="switchDpSub('miss')">未报与漏项核查</div>
+              <div id="st_split" class="tab" onclick="switchDpSub('split')">同票分批对账</div>
+            </div>
+
+            <div id="dp_view_detail" class="tbl-box">
+              <table>
+                <thead><tr><th>状态</th><th>负责人</th><th>类型/跨天</th><th>作业日期</th><th>塔号</th><th>风险</th><th>系统工序</th><th>核对依据 / 不符原因</th></tr></thead>
+                <tbody id="tb_detail"><tr><td colspan="8" class="empty-cell">选择计划表后，点击「预演核对」或「一键接口审批」</td></tr></tbody>
+              </table>
+            </div>
+
+            <div id="dp_view_miss" class="tbl-box" style="display:none">
+              <table>
+                <thead><tr><th>提报状态</th><th>漏项 / 异常 / 同票说明</th><th>分包单位</th><th>负责人</th><th>电话</th><th>计划塔号</th><th>施工内容</th></tr></thead>
+                <tbody id="tb_miss"><tr><td colspan="7" class="empty-cell">暂无核查记录</td></tr></tbody>
+              </table>
+            </div>
+
+            <div id="dp_view_split" class="tbl-box" style="display:none">
+              <table>
+                <thead><tr><th>负责人</th><th>班组名称</th><th>作业塔号</th><th>统一作业票号</th><th>拆分条数</th><th>各批次提报时间与工序</th></tr></thead>
+                <tbody id="tb_split"><tr><td colspan="6" class="empty-cell">暂无同票分批记录</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ════ 2. 班组数据导出 ════ -->
+        <section id="view-team_export" class="view">
+          <div class="box">
+            <div class="box-hd">
+              <span class="box-title">班组组建数据极速导出</span>
+              <span class="box-hint">10并发加密接口，5~10秒导出全标段班组与人员岗位台账</span>
+            </div>
+            <div class="row cols-3">
+              <div class="field span-2">
+                <label>Excel 输出目录</label>
+                <div class="input-grp">
+                  <input id="exp_dir" type="text" />
+                  <button class="btn btn-outline" onclick="pickFolder('exp_dir')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>接口并发数</label>
+                <input id="exp_conc" type="number" value="10" min="1" max="20" />
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary task-btn" onclick="runTeamExport()">开始导出 Excel</button>
+              <button id="exp_btn_open" class="btn btn-outline" disabled onclick="openLast('exp_xlsx')">打开导出文件</button>
+              <button id="exp_btn_dir" class="btn btn-outline" disabled onclick="openLast('exp_dir')">打开所在目录</button>
+            </div>
+          </div>
+          <div id="exp_res_box" class="box" style="display:none">
+            <div class="box-hd"><span class="box-title">导出结果</span></div>
+            <div id="exp_res_txt" style="color:var(--ok);font-weight:500"></div>
+          </div>
+        </section>
+
+        <!-- ════ 3. 班组人员异动雷达 ════ -->
+        <section id="view-radar" class="view">
+          <div class="box">
+            <div class="box-hd">
+              <span class="box-title">每日人员异动对比</span>
+              <span class="box-hint">自动留存快照，追踪新增、退出、调岗及跨班组流动</span>
+            </div>
+            <div class="row cols-2">
+              <div class="field">
+                <label>历史基准快照</label>
+                <select id="radar_base"><option value="">自动对比最近一次历史快照</option></select>
+              </div>
+              <div class="field">
+                <label>异动日报输出目录</label>
+                <div class="input-grp">
+                  <input id="radar_dir" type="text" />
+                  <button class="btn btn-outline" onclick="pickFolder('radar_dir')">浏览</button>
+                </div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary task-btn" onclick="runRadar()">扫描今日异动</button>
+              <button id="radar_btn_copy" class="btn btn-outline" disabled onclick="copyRadarBrief()">复制群播报</button>
+              <button id="radar_btn_html" class="btn btn-outline" disabled onclick="openLast('radar_html')">打开HTML日报</button>
+              <button id="radar_btn_xlsx" class="btn btn-outline" disabled onclick="openLast('radar_xlsx')">打开Excel台账</button>
+            </div>
+          </div>
+          <div id="radar_res_box" class="box" style="display:none">
+            <div class="box-hd"><span class="box-title">群播报预览</span></div>
+            <pre id="radar_brief" class="out-text"></pre>
+          </div>
+        </section>
+
+        <!-- ════ 4. 站班会照片 ════ -->
+        <section id="view-zbh" class="view">
+          <div class="box">
+            <div class="box-hd">
+              <span class="box-title">站班会照片抓取与 AI 多人合照挑选</span>
+              <span class="box-hint">自动过滤单人打卡照，默认识别大于 4 人（≥5 人）的站班会合影</span>
+            </div>
+            <div class="row cols-3">
+              <div class="field">
+                <label>站班会日期（YYYY-MM-DD）</label>
+                <input id="zbh_date" type="text" />
+              </div>
+              <div class="field">
+                <label>多人合照最少人数（大于4人即填 5）</label>
+                <input id="zbh_min_persons" type="number" value="5" min="2" max="20" />
+              </div>
+              <div class="field">
+                <label>输出目录</label>
+                <div class="input-grp">
+                  <input id="zbh_dir" type="text" />
+                  <button class="btn btn-outline" onclick="pickFolder('zbh_dir')">浏览</button>
+                </div>
+              </div>
+              <div class="field span-2" style="grid-column: span 3;">
+                <label>Word 日报模板路径（可选，填写则抓取完毕后自动插入照片）</label>
+                <div class="input-grp">
+                  <input id="zbh_tpl" type="text" placeholder="留空则仅抓取照片并生成挑图复核画廊…" />
+                  <button class="btn btn-outline" onclick="pickPath('zbh_tpl','word')">浏览</button>
+                </div>
+              </div>
+            </div>
+            <div class="opt-bar">
+              <label class="chk"><input id="zbh_only_group" type="checkbox" checked /> 仅将达标多人合照（≥设定人数）填入 Word</label>
+              <label class="chk"><input id="zbh_save_all" type="checkbox" /> 同时保存全部候选原始照片</label>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary task-btn" onclick="runZbh()">开始抓取与挑图</button>
+              <button id="zbh_btn_gal" class="btn btn-outline" disabled onclick="openLast('zbh_gal')">打开挑图画廊</button>
+              <button id="zbh_btn_dir" class="btn btn-outline" disabled onclick="openLast('zbh_dir')">打开照片目录</button>
+              <button id="zbh_btn_docx" class="btn btn-outline" disabled onclick="openLast('zbh_docx')">打开Word日报</button>
+            </div>
+          </div>
+          <div id="zbh_res_box" class="box" style="display:none">
+            <div class="box-hd"><span class="box-title">抓取与识别结果</span></div>
+            <div id="zbh_res_txt" style="color:var(--ok);font-weight:500"></div>
+          </div>
+        </section>
+
+        <!-- ════ 5. 攀西2标进度日报原生生成 ════ -->
+        <section id="view-px_report" class="view">
+          <div class="box">
+            <div class="box-hd">
+              <span class="box-title">攀西2标每日进度统计日报生成</span>
+              <span class="box-hint">原生内嵌：自动更新日期天气、解析施工计划与站班会表、抓取气象截图并合成 Word</span>
+            </div>
+            <div class="row cols-2">
+              <div class="field span-2">
+                <label>昨日 / 模板 Word 日报（.docx，必填）</label>
+                <div class="input-grp">
+                  <input id="px_tpl" type="text" placeholder="选择作为底版的当日进度统计 Word 文档…" />
+                  <button class="btn btn-outline" onclick="pickPath('px_tpl','word')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>明日施工计划表（.xlsx / .csv，更新第三节，可选）</label>
+                <div class="input-grp">
+                  <input id="px_plan" type="text" placeholder="留空则保持模板原第三节内容…" />
+                  <button class="btn btn-outline" onclick="pickPath('px_plan','excel')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>站班会照片表格（.xlsx，更新第五节，可选）</label>
+                <div class="input-grp">
+                  <input id="px_station" type="text" placeholder="留空则保持模板原第五节照片…" />
+                  <button class="btn btn-outline" onclick="pickPath('px_station','excel')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>日报日期（YYYY-MM-DD）</label>
+                <input id="px_date" type="text" />
+              </div>
+              <div class="field">
+                <label>当日天气文字</label>
+                <input id="px_weather" type="text" value="晴" placeholder="如：晴、多云、小雨" />
+              </div>
+              <div class="field span-2">
+                <label>生成 Word 输出目录</label>
+                <div class="input-grp">
+                  <input id="px_out_dir" type="text" />
+                  <button class="btn btn-outline" onclick="pickFolder('px_out_dir')">浏览</button>
+                </div>
+              </div>
+            </div>
+            <div class="opt-bar">
+              <label class="chk"><input id="px_upd_date" type="checkbox" checked /> 自动更新文档内日期与天气</label>
+              <label class="chk"><input id="px_fetch_weather" type="checkbox" checked /> 自动后台抓取盐源县 &amp; 西昌市天气预报截图（更新第四节）</label>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary task-btn" onclick="runPxReport()">一键生成 Word 日报</button>
+              <button id="px_btn_docx" class="btn btn-outline" disabled onclick="openLast('px_docx')">打开生成的 Word</button>
+              <button id="px_btn_dir" class="btn btn-outline" disabled onclick="openLast('px_dir')">打开输出目录</button>
+            </div>
+          </div>
+          <div id="px_res_box" class="box" style="display:none">
+            <div class="box-hd"><span class="box-title">生成日志</span></div>
+            <pre id="px_res_logs" class="out-text"></pre>
+          </div>
+        </section>
+
+        <!-- ════ 6. 日报系统纯接口审批 ════ -->
+        <section id="view-report_sys" class="view">
+          <div class="box" style="padding:12px 18px">
+            <div class="box-hd" style="margin-bottom:0">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="box-title">日报系统连接状态</span>
+                <span id="rs_login_badge" class="tag warn">未登录</span>
+              </div>
+              <button class="btn btn-soft" style="height:30px;padding:0 12px;font-size:12px" onclick="openCredModal('rs')">打开多平台账号中心登录</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="box-hd">
+              <span class="box-title">标段、审核人与核对表格配置</span>
+              <span class="box-hint">纯后端接口审批，无需启动浏览器；支持核对班组长、作业票号、作业点与作业计划</span>
+            </div>
+            <div class="row cols-3">
+              <div class="field">
+                <label>选择标段（手动选择）</label>
+                <div class="input-grp">
+                  <select id="rs_section"><option value="">全部标段（请先登录加载）</option></select>
+                  <button class="btn btn-outline" onclick="rsLoadSections()" title="刷新标段列表">刷新</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>审核人姓名（审批时自动填入）</label>
+                <input id="rs_approver" type="text" placeholder="请如实填写审核人员姓名" />
+              </div>
+              <div class="field">
+                <label>作业日期筛选（可选，留空查全部待审）</label>
+                <input id="rs_job_date" type="text" placeholder="YYYY-MM-DD，可留空" />
+              </div>
+              <div class="field span-2" style="grid-column: span 3;">
+                <label>核对表格（.xlsx / .csv，含班组长姓名、作业票号、作业点、作业计划）</label>
+                <div class="input-grp">
+                  <input id="rs_table" type="text" placeholder="选择核对 Excel/CSV，或点击右侧下载标准核对模板…" />
+                  <button class="btn btn-outline" onclick="pickPath('rs_table','excel')">浏览</button>
+                  <button class="btn btn-soft" onclick="rsExportTemplate()">下载核对模板</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="opt-bar">
+              <label class="chk"><input id="rs_link_ejijian" type="checkbox" checked /> 联动核验 e基建票号（三方一致）</label>
+              <label class="chk"><input id="rs_chk_leader" type="checkbox" checked /> 核对班组长</label>
+              <label class="chk"><input id="rs_chk_ticket" type="checkbox" checked /> 严核作业票号</label>
+              <label class="chk"><input id="rs_chk_risk" type="checkbox" checked /> 严核风险等级</label>
+              <label class="chk"><input id="rs_chk_point" type="checkbox" checked /> 核对作业点</label>
+              <label class="chk"><input id="rs_chk_plan" type="checkbox" checked /> 核对作业计划(工序)</label>
+              <label class="chk" style="margin-left:8px">不符处理：
+                <select id="rs_fail_action" style="height:26px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:12px">
+                  <option value="skip">跳过不审（推荐）</option>
+                  <option value="reject">自动接口驳回</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-soft task-btn" onclick="runReportSys(true, false)">预演核对待审</button>
+              <button class="btn btn-primary task-btn" onclick="runReportSys(false, false)">一键接口通过审批</button>
+              <button class="btn btn-outline task-btn" onclick="runReportSys(true, true)" title="只读复核已审批通过（施工已批/终审通过）的日报，异常自动标红置顶">复核已审批记录</button>
+              <div style="margin-left:auto;display:flex;gap:6px">
+                <button id="rs_btn_xlsx" class="btn btn-outline" disabled onclick="openLast('rs_xlsx')">打开Excel台账</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="rs_metrics" class="metric-strip" style="display:none;grid-template-columns:repeat(4,1fr)">
+            <div class="metric"><div id="rs_lbl_tot" class="m-lbl">待审核日报总数</div><div id="rs_k_tot" class="m-val">0</div><div class="m-sub">当前筛选范围</div></div>
+            <div class="metric"><div id="rs_lbl_pass" class="m-lbl">核对通过</div><div id="rs_k_pass" class="m-val" style="color:var(--ok)">0</div><div class="m-sub">票号/风险/点位/工序一致</div></div>
+            <div class="metric"><div id="rs_lbl_fail" class="m-lbl">核对不符</div><div id="rs_k_fail" class="m-val" style="color:var(--err)">0</div><div class="m-sub">异常原因见明细末列</div></div>
+            <div class="metric"><div id="rs_lbl_app" class="m-lbl">本次已审批通过</div><div id="rs_k_app" class="m-val" style="color:var(--accent)">0</div><div id="rs_sub_app" class="m-sub">纯接口提交完成</div></div>
+          </div>
+
+          <div class="box">
+            <div class="box-hd"><span class="box-title">日报核对与复核明细</span></div>
+            <div class="tbl-box">
+              <table>
+                <thead><tr><th>核对结果 / 状态</th><th>标段</th><th>作业时间</th><th>班组长 / 班组</th><th>作业票号</th><th>风险</th><th>作业点</th><th>作业计划</th><th>核对依据 / 不符原因</th></tr></thead>
+                <tbody id="tb_rs"><tr><td colspan="9" class="empty-cell">登录日报系统并导入核对表格后，可「预演核对待审」、「一键接口通过审批」或「复核已审批记录」</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ════ 7. 易建通人员与实时打卡核查（独立隔开 VPN） ════ -->
+        <section id="view-yjt" class="view">
+          <div class="box" style="padding:12px 18px">
+            <div class="box-hd" style="margin-bottom:0">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="box-title">易建通连接状态（已自动隔开 VPN 直连）</span>
+                <span id="yjt_login_badge" class="tag warn">待连接</span>
+              </div>
+              <button class="btn btn-soft" style="height:30px;padding:0 12px;font-size:12px" onclick="openCredModal('yjt')">打开多平台账号中心登录</button>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="tabs">
+              <div id="yjt_sub_person" class="tab active" onclick="switchYjtSub('person')">人员一致性核查（易建通 ↔ e基建）</div>
+              <div id="yjt_sub_punch" class="tab" onclick="switchYjtSub('punch')">实时打卡核查（易建通 ↔ 日报计划）</div>
+            </div>
+
+            <!-- 子功能 1：人员对比核查 -->
+            <div id="yjt_panel_person">
+              <div class="opt-bar" style="margin-top:4px">
+                <label class="chk"><input id="yjt_only_sub" type="checkbox" checked /> 仅核查分包人员（推荐）</label>
+                <label class="chk"><input id="yjt_only_entered" type="checkbox" checked /> 仅看「已入场」人员</label>
+                <label class="chk"><input id="yjt_refresh_ej" type="checkbox" /> 实时重拉 e基建最新班组（不勾选则秒级复用最新快照）</label>
+                <span class="tag info" style="margin-left:auto">默认：“其他人员” 与 “一般作业人员” 视同一致</span>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary task-btn" onclick="runYjtPersonCompare()">开始人员对比核查</button>
+                <button id="yjt_per_copy" class="btn btn-soft" disabled onclick="copyYjtPerBrief()">复制差异播报</button>
+                <button id="yjt_per_xlsx" class="btn btn-outline" disabled onclick="openLast('yjt_per_xlsx')">打开差异 Excel 台账</button>
+              </div>
+
+              <div id="yjt_per_metrics" class="metric-strip" style="display:none;grid-template-columns:repeat(5,1fr);margin-top:12px">
+                <div class="metric"><div class="m-lbl">易建通 / e基建</div><div id="yjt_pk_cnt" class="m-val">0 / 0</div><div class="m-sub">参与比对人数</div></div>
+                <div class="metric"><div class="m-lbl">完全一致</div><div id="yjt_pk_ok" class="m-val" style="color:var(--ok)">0</div><div class="m-sub">分包单位+岗位相符</div></div>
+                <div class="metric"><div class="m-lbl">分包单位不符</div><div id="yjt_pk_unit" class="m-val" style="color:var(--err)">0</div><div class="m-sub">跨单位挂靠/不一致</div></div>
+                <div class="metric"><div class="m-lbl">岗位不符</div><div id="yjt_pk_post" class="m-val" style="color:var(--warn)">0</div><div class="m-sub">工种或关键岗差异</div></div>
+                <div class="metric"><div class="m-lbl">单边缺失</div><div id="yjt_pk_miss" class="m-val" style="color:var(--err)">0</div><div class="m-sub">仅易建通或仅e基建有</div></div>
+              </div>
+
+              <div id="yjt_per_filters" class="filter-bar" style="display:none;margin-top:10px">
+                <span class="f-pill active" onclick="filterYjtPerson('diff', this)">仅看差异异常</span>
+                <span class="f-pill" onclick="filterYjtPerson('all', this)">全部对比</span>
+                <span class="f-pill" onclick="filterYjtPerson('unit', this)">分包单位不符</span>
+                <span class="f-pill" onclick="filterYjtPerson('post', this)">岗位不符</span>
+                <span class="f-pill" onclick="filterYjtPerson('miss', this)">单边缺失</span>
+                <input id="yjt_per_search" type="text" placeholder="按姓名/单位/岗位搜索…" oninput="drawYjtPersonTable()" style="margin-left:auto;width:200px;height:28px;font-size:12px" />
+              </div>
+
+              <div class="tbl-box" style="margin-top:10px">
+                <table>
+                  <thead><tr><th>核查结论</th><th>姓名</th><th>易建通分包单位</th><th>e基建分包单位</th><th>易建通岗位</th><th>e基建岗位</th><th>所属班组</th><th>差异说明</th></tr></thead>
+                  <tbody id="tb_yjt_per"><tr><td colspan="8" class="empty-cell">请先在右上角「多平台账号中心」登录易建通，然后点击「开始人员对比核查」</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 子功能 2：实时打卡核查 -->
+            <div id="yjt_panel_punch" style="display:none">
+              <div class="row cols-3" style="margin-top:4px">
+                <div class="field">
+                  <label>核查日期（YYYY-MM-DD）</label>
+                  <input id="yjt_punch_date" type="text" />
+                </div>
+                <div class="field">
+                  <label>日报系统标段筛选（与日报审批共用）</label>
+                  <select id="yjt_punch_section"><option value="">全部标段（请先登录日报系统）</option></select>
+                </div>
+                <div class="field" style="justify-content:flex-end">
+                  <label class="chk" style="margin-bottom:6px"><input id="yjt_inc_pending" type="checkbox" checked /> 日报名单包含“审核中”</label>
+                  <label class="chk"><input id="yjt_punch_sub" type="checkbox" checked /> 仅核查分包人员</label>
+                </div>
+              </div>
+
+              <div class="actions">
+                <button class="btn btn-primary task-btn" onclick="runYjtPunchAudit()">开始实时打卡核查</button>
+                <button id="yjt_pu_copy" class="btn btn-soft" disabled onclick="copyYjtBrief()">复制群预警播报</button>
+                <button id="yjt_pu_xlsx" class="btn btn-outline" disabled onclick="openLast('yjt_pu_xlsx')">打开分色 Excel 台账</button>
+              </div>
+
+              <div id="yjt_pu_legend" class="yjt-legend" style="display:none;margin-top:12px">
+                <span class="tag yjt-yellow" id="lg_yellow">日报计划 · 作业点打卡：0</span>
+                <span class="tag yjt-green" id="lg_green">非日报计划 · 休息打卡：0</span>
+                <span class="tag yjt-blue" id="lg_blue">无信号补卡：0</span>
+                <span class="tag yjt-red" id="lg_red">异常预警：0</span>
+                <span class="tag yjt-red" id="lg_not_in">未签到：0</span>
+                <span class="tag yjt-orange" id="lg_not_out">已签到未签退：0</span>
+                <span class="tag yjt-gray" id="lg_gray">请假：0</span>
+              </div>
+
+              <div id="yjt_pu_filters" class="filter-bar" style="display:none">
+                <span class="f-pill active" onclick="filterYjtPunch('warn_blue', this)">异常 + 无信号补卡</span>
+                <span class="f-pill" onclick="filterYjtPunch('not_in', this)">未签到</span>
+                <span class="f-pill" onclick="filterYjtPunch('not_out', this)">已签到未签退</span>
+                <span class="f-pill" onclick="filterYjtPunch('red', this)">仅看异常预警</span>
+                <span class="f-pill" onclick="filterYjtPunch('yellow', this)">日报计划·作业点(黄)</span>
+                <span class="f-pill" onclick="filterYjtPunch('green', this)">非计划·休息(绿)</span>
+                <span class="f-pill" onclick="filterYjtPunch('blue', this)">无信号补卡(蓝)</span>
+                <span class="f-pill" onclick="filterYjtPunch('all', this)">全部人员</span>
+                <input id="yjt_pu_search" type="text" placeholder="按姓名/单位/点位搜索…" oninput="drawYjtPunchTable()" style="margin-left:auto;width:190px;height:28px;font-size:12px" />
+              </div>
+
+              <div class="tbl-box" style="margin-top:8px">
+                <table>
+                  <thead><tr><th>核查分类</th><th>计划归属</th><th>打卡方式</th><th>签到 / 签退</th><th>姓名</th><th>分包单位 / 岗位</th><th>日报班组 / 点位</th><th>实际打卡点 / 时间</th><th>核查结论</th></tr></thead>
+                  <tbody id="tb_yjt_pu"><tr><td colspan="9" class="empty-cell">请先在右上角「多平台账号中心」登录「易建通」与「日报系统」，选择日期后点击「开始实时打卡核查」</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <div id="logDrawer" class="log-drawer"></div>
+    <footer class="statusbar">
+      <div id="statusTxt">就绪</div>
+      <div id="progPct" style="font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums">0%</div>
+    </footer>
+  </div>
+</div>
+
+<!-- 聚合多平台账号登录中心 -->
+<div id="credModal" class="mask" onclick="if(event.target===this)closeCredModal()">
+  <div class="dialog" style="width:680px;max-width:94vw;max-height:88vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 style="margin:0">多平台账号与登录中心</h3>
+      <button class="btn btn-outline" style="height:28px;padding:0 10px;font-size:12px" onclick="closeCredModal()">关闭</button>
+    </div>
+
+    <!-- 平台 1：e基建 2.0 -->
+    <div class="plat-card">
+      <div class="plat-card-hd">
+        <span class="plat-card-title">1. e基建 2.0（主账号 · 自动常驻）</span>
+        <span id="ej_modal_badge" class="tag warn">待连接</span>
+      </div>
+      <div class="row cols-3">
+        <div class="field"><label>登录账号</label><input id="m_acc" type="text" /></div>
+        <div class="field"><label>登录密码</label><input id="m_pwd" type="password" /></div>
+        <div class="field"><label>所属单位</label><input id="m_unit" type="text" value="" /></div>
+      </div>
+      <div class="actions" style="margin-top:10px;justify-content:space-between">
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <label class="chk"><input id="m_rem" type="checkbox" checked /> 记住密码</label>
+          <label class="chk"><input id="m_silent" type="checkbox" checked /> 后台静默浏览器</label>
+        </div>
+        <button class="btn btn-primary" onclick="saveCreds(true)">保存并重连 e基建</button>
+      </div>
+    </div>
+
+    <!-- 平台 2：日报计划系统 -->
+    <div class="plat-card">
+      <div class="plat-card-hd">
+        <span class="plat-card-title">2. 日报计划系统（纯接口直连）</span>
+        <span id="rs_modal_badge" class="tag warn">未登录</span>
+      </div>
+      <div class="row cols-3">
+        <div class="field"><label>系统网址</label><input id="rs_url" type="text" placeholder="http://YOUR_REPORT_SYS_HOST:PORT" /></div>
+        <div class="field"><label>登录账号</label><input id="rs_acc" type="text" /></div>
+        <div class="field"><label>登录密码</label><input id="rs_pwd" type="password" /></div>
+      </div>
+      <div class="actions" style="margin-top:10px;align-items:center">
+        <img id="rs_cap_img" alt="点击获取验证码" title="点击刷新验证码" onclick="rsRefreshCaptcha()" style="height:34px;min-width:96px;border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;background:#f3f4f6;object-fit:contain" />
+        <input id="rs_cap_code" type="text" placeholder="输入左侧验证码（点右侧登录）" style="width:190px" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="latin" />
+        <button id="rs_login_btn" class="btn btn-primary" onclick="rsDoLogin()">登录日报系统</button>
+        <button class="btn btn-outline" onclick="rsRefreshCaptcha()">刷新验证码</button>
+      </div>
+    </div>
+
+    <!-- 平台 3：易建通实名制系统 -->
+    <div class="plat-card" style="margin-bottom:0">
+      <div class="plat-card-hd">
+        <span class="plat-card-title">3. 易建通实名制系统（独立隔开 VPN 直连）</span>
+        <span id="yjt_modal_badge" class="tag warn">待连接</span>
+      </div>
+      <div class="row cols-2">
+        <div class="field"><label>登录账号</label><input id="yjt_acc" type="text" /></div>
+        <div class="field"><label>登录密码</label><input id="yjt_pwd" type="password" /></div>
+      </div>
+      <div class="actions" style="margin-top:10px;align-items:center">
+        <img id="yjt_cap_img" alt="点击获取验证码" title="点击刷新验证码" onclick="yjtRefreshCaptcha()" style="height:34px;min-width:96px;border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;background:#f3f4f6;object-fit:contain" />
+        <input id="yjt_cap_code" type="text" placeholder="输入验证码（不区分大小写，点右侧登录）" style="width:190px" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" inputmode="latin" />
+        <button id="yjt_login_btn" class="btn btn-primary" onclick="yjtDoLogin()">登录易建通</button>
+        <button class="btn btn-outline" onclick="yjtRefreshCaptcha()">刷新验证码</button>
+      </div>
+      <div id="yjt_qr_box" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md)">
+        <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--warn)">该账号需要微信扫码人脸识别，请扫码后点击「检测扫码结果」：</div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <img id="yjt_qr_img" style="max-height:170px;border:1px solid var(--line);border-radius:6px" />
+          <button class="btn btn-primary" onclick="yjtCheckAfterQr()">检测扫码结果</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const META = {
+  daily_plan: { t: "日计划审批", d: "纯接口审批、自动关联监理项目部、同票合并对账" },
+  report_sys: { t: "日报系统审批", d: "手动选标段、模板核对班组长/票号/作业点/作业计划、自动填审核人纯接口通过" },
+  yjt: { t: "易建通核查", d: "独立隔开VPN · 易建通与e基建人员单位岗位对比 + 实时打卡与日报计划黄绿蓝核查" },
+  team_export: { t: "班组数据导出", d: "10并发加密接口秒级导出全标段班组与岗位名单" },
+  radar: { t: "人员异动雷达", d: "对比历史快照，追踪班组人员增减与调岗流动" },
+  zbh: { t: "站班会照片", d: "自动过滤单人打卡照，AI 识别大于 4 人的多人合影并填表" },
+  px_report: { t: "进度日报生成", d: "原生合成每日进度统计 Word（计划表 + 气象截图 + 站班会照片）" }
+};
+
+let state = {
+  silent: true, paths: {}, dpBrief: "", radarBrief: "", yjtBrief: "", yjtPerBrief: "",
+  yjtPerRows: [], yjtPuRows: [], yjtPerMode: "diff", yjtPuMode: "warn_blue",
+  pollTimer: null, loopTimer: null, rsUuid: "", rsSavedSec: "",
+  platStatus: {
+    ej: { ok: false, text: "待连接" },
+    rs: { ok: false, text: "未登录" },
+    yjt: { ok: false, text: "待连接" }
+  }
+};
+
+function syncPlatformBadges() {
+  const map = [
+    ["ej", "dot_ej", "ej_modal_badge", null],
+    ["rs", "dot_rs", "rs_modal_badge", "rs_login_badge"],
+    ["yjt", "dot_yjt", "yjt_modal_badge", "yjt_login_badge"],
+  ];
+  for (const [k, dotId, modId, tabId] of map) {
+    const st = state.platStatus[k] || { ok: false, text: "待连接" };
+    const dot = document.getElementById(dotId);
+    if (dot) dot.className = "plat-dot " + (st.ok ? "ok" : (st.err ? "err" : ""));
+    for (const bid of [modId, tabId]) {
+      if (!bid) continue;
+      const b = document.getElementById(bid);
+      if (b) {
+        b.className = "tag " + (st.ok ? "ok" : (st.err ? "err" : "warn"));
+        b.textContent = st.text;
+      }
+    }
+  }
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll(".nav-btn").forEach(n => n.classList.remove("active"));
+  if (el) el.classList.add("active");
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-" + id).classList.add("active");
+  document.getElementById("pageTitle").textContent = META[id].t;
+  document.getElementById("pageDesc").textContent = META[id].d;
+  if (id === "report_sys") rsInitOnTab();
+  if (id === "yjt") yjtInitOnTab();
+}
+
+function switchDpSub(k) {
+  ["detail", "miss", "split"].forEach(x => {
+    document.getElementById("st_" + x).classList.toggle("active", x === k);
+    document.getElementById("dp_view_" + x).style.display = (x === k) ? "block" : "none";
+  });
+}
+function toggleDpRules() { document.getElementById("dp_rules_panel").classList.toggle("open"); }
+function toggleLogDrawer() { document.getElementById("logDrawer").classList.toggle("open"); }
+
+function renderSilent(on) {
+  state.silent = !!on;
+  document.getElementById("silentDot").className = "status-dot " + (on ? "on" : "off");
+  document.getElementById("silentLbl").textContent = on ? "后台静默" : "前台浏览器";
+  const st = document.getElementById("silentState");
+  st.textContent = on ? "开启" : "关闭";
+  st.style.color = on ? "#047857" : "#b45309";
+  document.getElementById("m_silent").checked = on;
+}
+async function toggleSilent() {
+  const next = !state.silent;
+  const r = await window.pywebview.api.set_silent(next);
+  if (r && r.ok === false) {
+    toast(r.msg || "当前忙碌，请稍后再切换");
+    return;
+  }
+  renderSilent(next);
+  toast(next ? "已开启后台静默模式" : "已切换为前台显示浏览器");
+}
+
+async function openCredModal(focusPlat = "") {
+  document.getElementById("credModal").classList.add("open");
+  if (!state.platStatus.rs.ok) {
+    try {
+      const rchk = await window.pywebview.api.rs_check_session();
+      if (rchk && rchk.logged_in) {
+        const u = rchk.user || {};
+        state.platStatus.rs = { ok: true, text: `已登录：${u.nickName || u.userName || "成功"}` };
+        populateRsSections(rchk.sections || []);
+        syncPlatformBadges();
+      } else {
+        await rsRefreshCaptcha();
+      }
+    } catch (e) {}
+  }
+  if (!state.platStatus.yjt.ok) {
+    try {
+      const ychk = await window.pywebview.api.yjt_check_session();
+      if (ychk && ychk.logged_in) {
+        state.platStatus.yjt = { ok: true, text: `已登录：${ychk.user_label || "隔开VPN直连"}` };
+        syncPlatformBadges();
+      } else {
+        await yjtRefreshCaptcha(false);
+      }
+    } catch (e) {}
+  }
+  if (focusPlat === "rs") document.getElementById("rs_cap_code")?.focus();
+  if (focusPlat === "yjt") document.getElementById("yjt_cap_code")?.focus();
+}
+function closeCredModal() { document.getElementById("credModal").classList.remove("open"); }
+async function saveCreds(reconnect = true) {
+  const payload = {
+    account: document.getElementById("m_acc").value.trim(),
+    password: document.getElementById("m_pwd").value,
+    unit: document.getElementById("m_unit").value.trim() || "外部单位",
+    remember_pwd: document.getElementById("m_rem").checked,
+    silent_browser: document.getElementById("m_silent").checked,
+    reconnect: !!reconnect,
+  };
+  const r = await window.pywebview.api.save_settings(payload);
+  renderSilent(payload.silent_browser);
+  if (r && r.reconnected) {
+    state.platStatus.ej = { ok: false, text: "重连中…" };
+    syncPlatformBadges();
+    toast("e基建账号已保存，正在后台重新登录");
+  } else {
+    toast("e基建账号设置已保存");
+  }
+}
+
+async function pickPath(id, kind) {
+  const p = await window.pywebview.api.pick_file("选择文件", kind);
+  if (p) document.getElementById(id).value = p;
+}
+async function pickFolder(id) {
+  const p = await window.pywebview.api.pick_folder("选择目录");
+  if (p) document.getElementById(id).value = p;
+}
+async function openLast(key) {
+  const p = state.paths[key];
+  if (!p) return;
+  const r = await window.pywebview.api.open_path(p);
+  if (!r.ok) toast(r.msg || "无法打开路径");
+}
+
+function setBusy(busy) { document.querySelectorAll(".task-btn").forEach(b => b.disabled = busy); }
+function startPolling() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  setBusy(true);
+  state.pollTimer = setInterval(async () => {
+    const st = await window.pywebview.api.poll_task();
+    document.getElementById("progBar").style.width = st.progress + "%";
+    document.getElementById("progPct").textContent = st.progress + "%";
+    document.getElementById("statusTxt").textContent = st.status;
+    const ld = document.getElementById("logDrawer");
+    if (st.logs && st.logs.length) {
+      ld.innerHTML = st.logs.map(esc).join("<br/>");
+      ld.scrollTop = ld.scrollHeight;
+    }
+    if (!st.running) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+      setBusy(false);
+      if (st.error) toast("执行失败：" + st.error);
+      else if (st.result) onTaskDone(st.kind, st.result);
+    }
+  }, 450);
+}
+
+function onTaskDone(kind, res) {
+  if (kind === "daily_plan") {
+    renderDailyPlanResult(res);
+    if (document.getElementById("dp_loop").checked) {
+      const sec = Math.max(30, parseInt(document.getElementById("dp_interval").value || "120", 10));
+      state.loopTimer = setTimeout(() => {
+        if (document.getElementById("dp_loop").checked) runDailyPlan(false, true);
+      }, sec * 1000);
+    }
+  } else if (kind === "team_export") {
+    state.paths.exp_xlsx = res.xlsx_path;
+    state.paths.exp_dir = res.out_dir;
+    document.getElementById("exp_btn_open").disabled = false;
+    document.getElementById("exp_btn_dir").disabled = false;
+    document.getElementById("exp_res_box").style.display = "block";
+    document.getElementById("exp_res_txt").textContent = `导出完成：共 ${res.team_count} 个班组，${res.member_count} 名人员。路径：${res.xlsx_path}`;
+    toast("班组人员 Excel 已导出");
+  } else if (kind === "radar") {
+    state.radarBrief = res.brief || "";
+    state.paths.radar_html = res.html_path;
+    state.paths.radar_xlsx = res.xlsx_path;
+    document.getElementById("radar_btn_copy").disabled = false;
+    document.getElementById("radar_btn_html").disabled = false;
+    document.getElementById("radar_btn_xlsx").disabled = false;
+    document.getElementById("radar_res_box").style.display = "block";
+    document.getElementById("radar_brief").textContent = state.radarBrief;
+    if (res.snapshots) populateSnapshots(res.snapshots);
+    toast("异动雷达扫描完成");
+  } else if (kind === "zbh") {
+    state.paths.zbh_gal = res.gallery_path;
+    state.paths.zbh_dir = res.picked_dir;
+    state.paths.zbh_docx = res.docx_path;
+    document.getElementById("zbh_btn_gal").disabled = !res.gallery_path;
+    document.getElementById("zbh_btn_dir").disabled = !res.picked_dir;
+    document.getElementById("zbh_btn_docx").disabled = !res.docx_path;
+    document.getElementById("zbh_res_box").style.display = "block";
+    const s = res.stats || {};
+    const zTot = s.total_meetings ?? s.total ?? 0;
+    const zGrp = s.group_picked ?? s.group ?? 0;
+    document.getElementById("zbh_res_txt").textContent =
+      `抓取完成：站班会 ${zTot} 场，达标合照（≥${res.min_persons || 5}人）${zGrp} 张` +
+      (res.docx_path ? `，已生成 Word 日报：${res.docx_path}` : "");
+    toast("站班会照片抓取完成");
+  } else if (kind === "px_report") {
+    state.paths.px_docx = res.docx_path;
+    state.paths.px_dir = res.out_dir;
+    document.getElementById("px_btn_docx").disabled = !res.docx_path;
+    document.getElementById("px_btn_dir").disabled = !res.out_dir;
+    document.getElementById("px_res_box").style.display = "block";
+    document.getElementById("px_res_logs").textContent = (res.logs || []).join("\n");
+    toast("攀西2标进度日报已生成");
+  } else if (kind === "report_sys") {
+    renderReportSysResult(res);
+  } else if (kind === "yjt_person") {
+    renderYjtPersonResult(res);
+  } else if (kind === "yjt_punch") {
+    renderYjtPunchResult(res);
+  }
+}
+
+function renderDailyPlanResult(res) {
+  const mi = res.missing_info || {};
+  state.dpBrief = res.missing_brief || "";
+  state.paths.dp_html = res.html_path;
+  state.paths.dp_xlsx = res.xlsx_path;
+  document.getElementById("dp_btn_copy").disabled = false;
+  document.getElementById("dp_btn_html").disabled = false;
+  document.getElementById("dp_btn_xlsx").disabled = false;
+  document.getElementById("dp_metrics").style.display = "grid";
+
+  const rawC = mi.rawCardCount || 0, mrgC = mi.mergedPlanCount || 0, diffC = mi.splitCardDiff || 0, multiC = mi.multiTicketExtra || 0;
+  document.getElementById("k_cards").textContent = `${rawC} / ${mrgC}`;
+  const diffNotes = [];
+  if (diffC > 0) diffNotes.push(`同票拆多卡 -${diffC}条`);
+  if (multiC > 0) diffNotes.push(`一卡多票 +${multiC}条`);
+  document.getElementById("k_diff").textContent = diffNotes.length ? diffNotes.join("，") : "系统卡片与真实计划一致";
+  document.getElementById("k_tot").textContent = res.total;
+  document.getElementById("k_pass").textContent = res.passed;
+  document.getElementById("k_fail").textContent = res.failed;
+  document.getElementById("k_comp").textContent = `${mi.completeCount || 0}/${mi.totalPlanTeams || 0}`;
+  document.getElementById("k_miss").textContent = `${mi.missingCount || 0} / ${mi.incompleteCount || 0}`;
+
+  const tb1 = document.getElementById("tb_detail");
+  if (!res.results || !res.results.length) {
+    tb1.innerHTML = '<tr><td colspan="8" class="empty-cell" style="color:var(--ok)">当前账号暂无待审批记录（已批/流转记录已自动跳过）</td></tr>';
+  } else {
+    tb1.innerHTML = res.results.map(r => {
+      const cls = r.pass ? "ok" : "err";
+      const det = r.pass ? (r.matchNotes || []).join("；") : (r.reasons || []).join("；");
+      return `<tr>
+        <td><span class="tag ${cls}">${esc(r.execResult)}</span></td>
+        <td><b>${esc(r.leader)}</b></td>
+        <td>${esc(r.planType)} / ${esc(r.overnight)}</td>
+        <td>${esc(r.plannedDate)}</td>
+        <td><b>${esc(r.tower)}</b></td>
+        <td>${r.riskLevel}级</td>
+        <td>${esc(r.procedure)}</td>
+        <td style="color:var(--ink-2)">${esc(det)}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  const ord = { miss: 0, warn: 1, done: 2 };
+  const ps = [...(mi.allPlanStatus || [])].sort((a, b) => (ord[a.level] ?? 2) - (ord[b.level] ?? 2));
+  const tb2 = document.getElementById("tb_miss");
+  tb2.innerHTML = ps.length ? ps.map(m => {
+    const cls = m.level === "miss" ? "err" : (m.level === "warn" ? "warn" : "ok");
+    return `<tr>
+      <td><span class="tag ${cls}">${esc(m.status)}</span></td>
+      <td>${esc(m.issueDetail)}</td>
+      <td>${esc(m.unit)}</td>
+      <td><b>${esc(m.leader)}</b></td>
+      <td>${esc(m.phone)}</td>
+      <td><b>${esc(m.towers)}</b></td>
+      <td style="color:var(--ink-2)">${esc(m.content)}</td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="7" class="empty-cell">无计划班组记录</td></tr>';
+
+  const splits = mi.mergedSplits || [];
+  document.getElementById("st_detail").textContent = `待审批核对明细 (${res.total})`;
+  document.getElementById("st_miss").textContent = `未报与漏项核查 (${mi.missingCount || 0}未报 / ${mi.incompleteCount || 0}异常)`;
+  document.getElementById("st_split").textContent = `同票分批对账 (${splits.length}处 · 真实${mrgC}条)`;
+
+  const tb3 = document.getElementById("tb_split");
+  tb3.innerHTML = splits.length ? splits.map(sp => {
+    const isMulti = sp.kind === "multi_ticket_card";
+    const badge = isMulti
+      ? `<span class="tag ok">1卡含 ${sp.cardCount} 票 (+${sp.extraCards}条计划)</span>`
+      : `<span class="tag info">同票拆 ${sp.cardCount} 卡 (-${sp.extraCards}条冗余)</span>`;
+    return `<tr>
+      <td><b>${esc(sp.leader)}</b></td>
+      <td>${esc(sp.teamName)}</td>
+      <td><b>${esc(sp.towers)}</b></td>
+      <td>${esc(sp.ticketNo)}</td>
+      <td>${badge}</td>
+      <td style="color:var(--ink-2)">${esc(sp.batches)}</td>
+    </tr>`;
+  }).join("") : '<tr><td colspan="6" class="empty-cell" style="color:var(--ok)">无同票分批或一卡多票记录，系统卡片数与真实计划数一致</td></tr>';
+
+  toast(res.dry_run ? "日计划预演核对完成" : `接口审批完成，通过 ${res.approved} 条`);
+}
+
+async function runDailyPlan(dryRun, fromLoop = false) {
+  if (!dryRun && !fromLoop) {
+    const act = document.getElementById("dp_fail_action").value === "reject" ? "自动接口退回" : "跳过不审";
+    if (!confirm(`确定通过后端加密接口执行真实审批吗？\n符合规则：自动关联监理项目部并批量通过\n不符合规则：${act}`)) return;
+  }
+  const r = await window.pywebview.api.start_daily_plan({
+    plan_table: document.getElementById("dp_table").value,
+    apply_date: document.getElementById("dp_apply_date").value,
+    target_date: document.getElementById("dp_target_date").value,
+    min_risk_level: document.getElementById("dp_risk").value,
+    fail_action: document.getElementById("dp_fail_action").value,
+    blacklist: document.getElementById("dp_blacklist").value,
+    require_next_day: document.getElementById("dp_next_day").checked,
+    require_not_overnight: document.getElementById("dp_not_over").checked,
+    check_date: document.getElementById("dp_chk_date").checked,
+    check_tower: document.getElementById("dp_chk_tower").checked,
+    check_procedure: document.getElementById("dp_chk_proc").checked,
+    optional_transport: document.getElementById("dp_opt_trans").checked,
+    check_split_cards: document.getElementById("dp_chk_split").checked,
+    block_incomplete: document.getElementById("dp_block_inc").checked,
+    dry_run: dryRun,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+function toggleDpLoop() {
+  if (document.getElementById("dp_loop").checked) {
+    toast("已开启循环监听审批");
+    runDailyPlan(false, true);
+  } else {
+    if (state.loopTimer) clearTimeout(state.loopTimer);
+    toast("已关闭循环监听");
+  }
+}
+async function copyDpBrief() {
+  if (!state.dpBrief) return;
+  await window.pywebview.api.copy_text(state.dpBrief);
+  toast("已复制催报与数量对账清单");
+}
+
+async function runTeamExport() {
+  const r = await window.pywebview.api.start_team_export({
+    out_dir: document.getElementById("exp_dir").value,
+    concurrency: document.getElementById("exp_conc").value,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+async function runRadar() {
+  const r = await window.pywebview.api.start_radar({
+    out_dir: document.getElementById("radar_dir").value,
+    base_snapshot: document.getElementById("radar_base").value,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+async function copyRadarBrief() {
+  if (!state.radarBrief) return;
+  await window.pywebview.api.copy_text(state.radarBrief);
+  toast("已复制异动群播报");
+}
+async function runZbh() {
+  const r = await window.pywebview.api.start_zbh({
+    date: document.getElementById("zbh_date").value,
+    min_persons: document.getElementById("zbh_min_persons").value,
+    out_dir: document.getElementById("zbh_dir").value,
+    template: document.getElementById("zbh_tpl").value,
+    only_group: document.getElementById("zbh_only_group").checked,
+    save_all: document.getElementById("zbh_save_all").checked,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+async function runPxReport() {
+  const r = await window.pywebview.api.start_px_report({
+    template: document.getElementById("px_tpl").value,
+    plan_xlsx: document.getElementById("px_plan").value,
+    station_xlsx: document.getElementById("px_station").value,
+    date: document.getElementById("px_date").value,
+    weather: document.getElementById("px_weather").value,
+    out_dir: document.getElementById("px_out_dir").value,
+    update_date: document.getElementById("px_upd_date").checked,
+    fetch_weather: document.getElementById("px_fetch_weather").checked,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+
+function populateSnapshots(snaps) {
+  const sel = document.getElementById("radar_base");
+  sel.innerHTML = '<option value="">自动对比最近一次历史快照</option>' +
+    snaps.map(s => `<option value="${esc(s.path)}">${esc(s.label)}</option>`).join("");
+}
+
+function updateBrowserBadge(st) {
+  if (!st || !st.browser_state) return;
+  const dot = document.getElementById("brDot");
+  const txt = document.getElementById("brState");
+  if (st.browser_state === "ready") {
+    dot.className = "status-dot on";
+    txt.textContent = "已常驻";
+    txt.style.color = "#047857";
+    state.platStatus.ej = { ok: true, text: "已常驻登录" };
+  } else if (st.browser_state === "warming") {
+    dot.className = "status-dot off";
+    txt.textContent = "预登录中";
+    txt.style.color = "#b45309";
+    state.platStatus.ej = { ok: false, text: "预登录中" };
+  } else {
+    dot.className = "status-dot off";
+    txt.textContent = st.browser_msg || "待连接";
+    txt.style.color = "#6b7280";
+    state.platStatus.ej = { ok: false, err: st.browser_state === "error", text: st.browser_msg || "待连接" };
+  }
+  syncPlatformBadges();
+}
+
+window.addEventListener("pywebviewready", async () => {
+  const cfg = await window.pywebview.api.get_init_state();
+  // 定时刷新常驻浏览器预热状态
+  setInterval(async () => {
+    if (state.pollTimer) return;
+    const st = await window.pywebview.api.poll_task();
+    updateBrowserBadge(st);
+    if (st.status) document.getElementById("statusTxt").textContent = st.status;
+    if (st.progress) {
+      document.getElementById("progBar").style.width = st.progress + "%";
+      document.getElementById("progPct").textContent = st.progress + "%";
+    }
+  }, 1500);
+  document.getElementById("m_acc").value = cfg.account || "";
+  document.getElementById("m_pwd").value = cfg.password || "";
+  document.getElementById("m_unit").value = cfg.unit || "外部单位";
+  document.getElementById("m_rem").checked = !!cfg.remember_pwd;
+  renderSilent(cfg.silent_browser);
+  syncPlatformBadges();
+  try {
+    const rchk = await window.pywebview.api.rs_check_session();
+    if (rchk && rchk.logged_in) {
+      const u = rchk.user || {};
+      state.platStatus.rs = { ok: true, text: `已登录：${u.nickName || u.userName || "成功"}` };
+      populateRsSections(rchk.sections || []);
+      syncPlatformBadges();
+    }
+  } catch (e) {}
+
+  document.getElementById("dp_table").value = cfg.daily_plan_table || "";
+  document.getElementById("dp_apply_date").value = cfg.today;
+  document.getElementById("dp_target_date").value = cfg.tomorrow;
+  document.getElementById("dp_blacklist").value = cfg.dp_blacklist || "";
+  document.getElementById("exp_dir").value = cfg.out_dir || "";
+  document.getElementById("exp_conc").value = cfg.concurrency || 10;
+  document.getElementById("radar_dir").value = cfg.radar_out_dir || "";
+  document.getElementById("zbh_date").value = cfg.today;
+  document.getElementById("zbh_min_persons").value = cfg.zbh_min_persons || 5;
+  document.getElementById("zbh_dir").value = cfg.zbh_out_dir || "";
+  document.getElementById("zbh_tpl").value = cfg.zbh_template || "";
+  document.getElementById("px_tpl").value = cfg.px_tpl || "";
+  document.getElementById("px_plan").value = cfg.px_plan || "";
+  document.getElementById("px_station").value = cfg.px_station || "";
+  document.getElementById("px_date").value = cfg.today;
+  document.getElementById("px_weather").value = cfg.px_weather || "晴";
+  document.getElementById("px_out_dir").value = cfg.px_out_dir || "";
+  document.getElementById("rs_url").value = cfg.rs_url || "http://YOUR_REPORT_SYS_HOST:PORT";
+  document.getElementById("rs_acc").value = cfg.rs_account || "";
+  document.getElementById("rs_pwd").value = cfg.rs_password || "";
+  document.getElementById("rs_approver").value = cfg.rs_approver || "";
+  document.getElementById("rs_job_date").value = cfg.today || "";
+  document.getElementById("rs_table").value = cfg.rs_table || "";
+  document.getElementById("rs_link_ejijian").checked = cfg.rs_link_ejijian !== false;
+  document.getElementById("yjt_acc").value = cfg.yjt_account || "";
+  document.getElementById("yjt_pwd").value = cfg.yjt_password || "";
+  document.getElementById("yjt_punch_date").value = cfg.today || "";
+  state.rsSavedSec = cfg.rs_section_id || "";
+  populateSnapshots(cfg.snapshots || []);
+});
+
+// ── 日报系统纯接口审批前端交互 ──
+let _rsInited = false;
+let _rsLoggingIn = false;
+function populateRsSections(list) {
+  const opts = '<option value="">全部标段</option>' +
+    (list || []).map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.projectName ? ' · ' + esc(s.projectName) : ''}</option>`).join("");
+  for (const sid of ["rs_section", "yjt_punch_section"]) {
+    const sel = document.getElementById(sid);
+    if (!sel) continue;
+    const cur = sel.value || state.rsSavedSec || "";
+    sel.innerHTML = opts;
+    if (cur) sel.value = cur;
+  }
+}
+async function rsInitOnTab() {
+  if (_rsInited) return;
+  _rsInited = true;
+  const chk = await window.pywebview.api.rs_check_session();
+  if (chk && chk.logged_in) {
+    const u = chk.user || {};
+    state.platStatus.rs = { ok: true, text: `已登录：${u.nickName || u.userName || "成功"}` };
+    syncPlatformBadges();
+    populateRsSections(chk.sections || []);
+  }
+}
+async function rsRefreshCaptcha() {
+  const url = document.getElementById("rs_url").value.trim();
+  const r = await window.pywebview.api.rs_fetch_captcha(url);
+  if (!r.ok) return toast("获取验证码失败：" + (r.msg || ""));
+  state.rsUuid = r.uuid || "";
+  const img = document.getElementById("rs_cap_img");
+  if (r.img) img.src = r.img;
+  document.getElementById("rs_cap_code").value = "";
+}
+async function rsDoLogin() {
+  if (_rsLoggingIn) return;
+  const code = document.getElementById("rs_cap_code").value.trim();
+  if (!code) {
+    toast("请先输入图形验证码");
+    document.getElementById("rs_cap_code")?.focus();
+    return;
+  }
+  _rsLoggingIn = true;
+  const btn = document.getElementById("rs_login_btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await window.pywebview.api.rs_login({
+      url: document.getElementById("rs_url").value.trim(),
+      account: document.getElementById("rs_acc").value.trim(),
+      password: document.getElementById("rs_pwd").value,
+      code: code,
+      uuid: state.rsUuid,
+    });
+    if (!r.ok) {
+      toast("登录失败：" + (r.msg || ""));
+      rsRefreshCaptcha();
+      return;
+    }
+    const u = r.user || {};
+    state.platStatus.rs = { ok: true, text: `已登录：${u.nickName || u.userName || "成功"}` };
+    syncPlatformBadges();
+    populateRsSections(r.sections || []);
+    toast("日报系统登录成功，已加载标段列表");
+  } finally {
+    _rsLoggingIn = false;
+    if (btn) btn.disabled = false;
+  }
+}
+async function rsLoadSections() {
+  const r = await window.pywebview.api.rs_list_sections();
+  if (!r.ok) return toast("刷新标段失败：" + (r.msg || ""));
+  populateRsSections(r.sections || []);
+  toast(`已加载 ${(r.sections || []).length} 个标段`);
+}
+async function rsExportTemplate() {
+  const r = await window.pywebview.api.rs_export_template();
+  if (!r.ok) return toast("生成模板失败：" + (r.msg || ""));
+  toast("核对模板已生成并打开：" + r.path);
+}
+async function runReportSys(dryRun, auditReviewed = false) {
+  const approver = document.getElementById("rs_approver").value.trim();
+  if (!auditReviewed && !dryRun) {
+    if (!approver) return toast("请先填写「审核人姓名」");
+    const act = document.getElementById("rs_fail_action").value === "reject" ? "自动接口驳回" : "跳过不审";
+    if (!confirm(`确定通过纯后端接口执行真实日报审批吗？\n审核人：${approver}\n符合规则：批量通过\n不符合规则：${act}`)) return;
+  }
+  const r = await window.pywebview.api.start_report_sys({
+    table_path: document.getElementById("rs_table").value,
+    section_id: document.getElementById("rs_section").value,
+    job_date: document.getElementById("rs_job_date").value.trim(),
+    approver: approver,
+    check_leader: document.getElementById("rs_chk_leader").checked,
+    check_ticket: document.getElementById("rs_chk_ticket").checked,
+    check_risk: document.getElementById("rs_chk_risk").checked,
+    check_point: document.getElementById("rs_chk_point").checked,
+    check_plan: document.getElementById("rs_chk_plan").checked,
+    link_ejijian: document.getElementById("rs_link_ejijian").checked,
+    fail_action: document.getElementById("rs_fail_action").value,
+    dry_run: dryRun,
+    audit_reviewed: auditReviewed,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+function renderReportSysResult(res) {
+  state.paths.rs_xlsx = res.xlsx_path;
+  document.getElementById("rs_btn_xlsx").disabled = !res.xlsx_path;
+  document.getElementById("rs_metrics").style.display = "grid";
+  const isAudit = !!res.audit_reviewed;
+  document.getElementById("rs_lbl_tot").textContent = isAudit ? "已审批复核总数" : "待审核日报总数";
+  document.getElementById("rs_lbl_pass").textContent = isAudit ? "复核正常" : "核对通过";
+  document.getElementById("rs_lbl_fail").textContent = isAudit ? "复核异常" : "核对不符";
+  document.getElementById("rs_lbl_app").textContent = isAudit ? "复核模式" : "本次已审批通过";
+  document.getElementById("rs_sub_app").textContent = isAudit ? "只读复核（未改动状态）" : "纯接口提交完成";
+  document.getElementById("rs_k_tot").textContent = res.total || 0;
+  document.getElementById("rs_k_pass").textContent = res.passed || 0;
+  document.getElementById("rs_k_fail").textContent = res.failed || 0;
+  document.getElementById("rs_k_app").textContent = isAudit ? "只读" : (res.approved || 0);
+
+  const tb = document.getElementById("tb_rs");
+  if (!res.results || !res.results.length) {
+    tb.innerHTML = `<tr><td colspan="9" class="empty-cell" style="color:var(--ok)">${isAudit ? "当前筛选条件下暂无已审批日报" : "当前筛选条件下暂无待审核日报"}</td></tr>`;
+  } else {
+    tb.innerHTML = res.results.map(r => {
+      const cls = r.pass ? "ok" : "err";
+      const det = r.pass ? (r.notes || []).join("；") : (r.reasons || []).join("；");
+      return `<tr>
+        <td><span class="tag ${cls}">${esc(r.execResult)}</span>${r.statusLabel ? `<div style="font-size:11px;color:var(--ink-3);margin-top:2px">${esc(r.statusLabel)}</div>` : ""}</td>
+        <td>${esc(r.sectionName)}</td>
+        <td>${esc(r.jobDate)}</td>
+        <td><b>${esc(r.leader)}</b><div style="font-size:11px;color:var(--ink-3)">${esc(r.sgTeam)}</div></td>
+        <td>${esc(r.reportCode)}${r.ejijianMatched === true ? '<div style="font-size:11px;color:var(--ok);margin-top:2px">e基建: 三方一致</div>' : (r.ejijianMatched === false ? `<div style="font-size:11px;color:var(--err);margin-top:2px">e基建: ${esc(r.ejijianTicket || "未查到")}</div>` : "")}</td>
+        <td><b>${esc(r.riskLevel)}</b></td>
+        <td><b>${esc(r.workPoints)}</b></td>
+        <td>${esc(r.content)}</td>
+        <td style="color:${r.pass ? 'var(--ink-2)' : 'var(--err)'}">${esc(det)}</td>
+      </tr>`;
+    }).join("");
+  }
+  toast(isAudit ? `已审批复核完成：正常 ${res.passed} / 异常 ${res.failed}` : (res.dry_run ? "日报系统预演核对完成" : `日报系统接口审批完成，通过 ${res.approved} 条`));
+}
+
+// ── 易建通人员与实时打卡核查前端交互 ──
+let _yjtInited = false;
+let _yjtLoggingIn = false;
+function switchYjtSub(k) {
+  ["person", "punch"].forEach(x => {
+    document.getElementById("yjt_sub_" + x).classList.toggle("active", x === k);
+    document.getElementById("yjt_panel_" + x).style.display = (x === k) ? "block" : "none";
+  });
+}
+async function yjtInitOnTab() {
+  if (_yjtInited) return;
+  _yjtInited = true;
+  try {
+    const rchk = await window.pywebview.api.rs_check_session();
+    if (rchk && rchk.logged_in && rchk.sections) {
+      const u = rchk.user || {};
+      state.platStatus.rs = { ok: true, text: `已登录：${u.nickName || u.userName || "成功"}` };
+      populateRsSections(rchk.sections);
+    }
+  } catch (e) {}
+
+  const chk = await window.pywebview.api.yjt_check_session();
+  if (chk && chk.logged_in) {
+    state.platStatus.yjt = { ok: true, text: `已登录：${chk.user_label || "隔开VPN直连"}` };
+  }
+  syncPlatformBadges();
+}
+async function yjtRefreshCaptcha(force = true) {
+  const r = await window.pywebview.api.yjt_get_captcha(force);
+  if (!r.ok) return toast("获取易建通验证码失败：" + (r.msg || ""));
+  if (r.logged_in) {
+    state.platStatus.yjt = { ok: true, text: `已登录：${r.user_label || "隔开VPN直连"}` };
+    syncPlatformBadges();
+    return;
+  }
+  const img = document.getElementById("yjt_cap_img");
+  if (r.captcha_img) img.src = r.captcha_img;
+  document.getElementById("yjt_cap_code").value = "";
+}
+async function yjtDoLogin() {
+  if (_yjtLoggingIn) return;
+  const code = document.getElementById("yjt_cap_code").value.trim();
+  if (!code) {
+    toast("请先输入图形验证码");
+    document.getElementById("yjt_cap_code")?.focus();
+    return;
+  }
+  _yjtLoggingIn = true;
+  const btn = document.getElementById("yjt_login_btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await window.pywebview.api.yjt_login({
+      account: document.getElementById("yjt_acc").value.trim(),
+      password: document.getElementById("yjt_pwd").value,
+      captcha: code,
+    });
+    if (r.ok && r.logged_in) {
+      state.platStatus.yjt = { ok: true, text: `已登录：${r.user_label || "隔开VPN直连"}` };
+      syncPlatformBadges();
+      document.getElementById("yjt_qr_box").style.display = "none";
+      toast("易建通登录成功（隔开VPN直连）");
+      return;
+    }
+    if (r.need_qr && r.qr_img) {
+      document.getElementById("yjt_qr_img").src = r.qr_img;
+      document.getElementById("yjt_qr_box").style.display = "block";
+      toast("请使用微信扫一扫完成人脸识别");
+      return;
+    }
+    if (r.captcha_img) document.getElementById("yjt_cap_img").src = r.captcha_img;
+    document.getElementById("yjt_cap_code").value = "";
+    toast("登录失败：" + (r.msg || ""));
+  } finally {
+    _yjtLoggingIn = false;
+    if (btn) btn.disabled = false;
+  }
+}
+async function yjtCheckAfterQr() {
+  const chk = await window.pywebview.api.yjt_check_session();
+  if (chk && chk.logged_in) {
+    state.platStatus.yjt = { ok: true, text: `已登录：${chk.user_label || "隔开VPN直连"}` };
+    syncPlatformBadges();
+    document.getElementById("yjt_qr_box").style.display = "none";
+    toast("易建通扫码登录成功");
+  } else {
+    toast("尚未检测到登录完成，请确认手机已完成人脸识别");
+  }
+}
+
+async function runYjtPersonCompare() {
+  const r = await window.pywebview.api.start_yjt_person_compare({
+    only_subcontractor: document.getElementById("yjt_only_sub").checked,
+    only_entered: document.getElementById("yjt_only_entered").checked,
+    refresh_ejijian: document.getElementById("yjt_refresh_ej").checked,
+    strict_other_post: false,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+function renderYjtPersonResult(res) {
+  const sm = res.summary || {};
+  state.paths.yjt_per_xlsx = res.xlsx_path;
+  state.yjtPerBrief = res.brief || "";
+  state.yjtPerRows = res.rows || [];
+  state.yjtPerMode = "diff";
+  document.getElementById("yjt_per_copy").disabled = !state.yjtPerBrief;
+  document.getElementById("yjt_per_xlsx").disabled = !res.xlsx_path;
+  document.getElementById("yjt_per_metrics").style.display = "grid";
+  document.getElementById("yjt_per_filters").style.display = "flex";
+  document.getElementById("yjt_pk_cnt").textContent = `${sm.total_yjt || 0} / ${sm.total_ej || 0}`;
+  document.getElementById("yjt_pk_ok").textContent = sm.consistent || 0;
+  document.getElementById("yjt_pk_unit").textContent = (sm.unit_diff || 0) + (sm.both_diff || 0);
+  document.getElementById("yjt_pk_post").textContent = (sm.post_diff || 0) + (sm.both_diff || 0);
+  document.getElementById("yjt_pk_miss").textContent = (sm.only_yjt || 0) + (sm.only_ej || 0);
+  const pills = document.querySelectorAll("#yjt_per_filters .f-pill");
+  pills.forEach(p => p.classList.remove("active"));
+  if (pills[0]) pills[0].classList.add("active");
+  drawYjtPersonTable("diff");
+  toast(`人员对比完成：一致 ${sm.consistent || 0}，差异 ${(sm.unit_diff||0)+(sm.post_diff||0)+(sm.both_diff||0)+(sm.only_yjt||0)+(sm.only_ej||0)}`);
+}
+function filterYjtPerson(mode, el) {
+  state.yjtPerMode = mode;
+  document.querySelectorAll("#yjt_per_filters .f-pill").forEach(p => p.classList.remove("active"));
+  if (el) el.classList.add("active");
+  drawYjtPersonTable(mode);
+}
+function drawYjtPersonTable(mode) {
+  const m = mode || state.yjtPerMode || "diff";
+  let list = state.yjtPerRows || [];
+  if (m === "diff") list = list.filter(r => r.status !== "一致");
+  else if (m === "unit") list = list.filter(r => r.status.includes("单位"));
+  else if (m === "post") list = list.filter(r => r.status.includes("岗位"));
+  else if (m === "miss") list = list.filter(r => r.status.startsWith("仅"));
+  const q = (document.getElementById("yjt_per_search")?.value || "").trim().toLowerCase();
+  if (q) {
+    list = list.filter(r =>
+      (r.name || "").toLowerCase().includes(q) ||
+      (r.yjtUnit || "").toLowerCase().includes(q) ||
+      (r.ejUnit || "").toLowerCase().includes(q) ||
+      (r.yjtPost || "").toLowerCase().includes(q) ||
+      (r.ejPost || "").toLowerCase().includes(q) ||
+      (r.ejTeam || "").toLowerCase().includes(q)
+    );
+  }
+  const tb = document.getElementById("tb_yjt_per");
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="8" class="empty-cell" style="color:var(--ok)">该筛选分类下暂无差异异常记录！</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.slice(0, 300).map(r => {
+    const cls = r.level === "ok" ? "ok" : (r.level === "warn" ? "warn" : "err");
+    return `<tr>
+      <td><span class="tag ${cls}">${esc(r.status)}</span></td>
+      <td><b>${esc(r.name)}</b></td>
+      <td>${esc(r.yjtUnit)}</td>
+      <td>${esc(r.ejUnit)}</td>
+      <td>${esc(r.yjtPost)}</td>
+      <td>${esc(r.ejPost)}</td>
+      <td style="font-size:11.5px;color:var(--ink-2)">${esc(r.ejTeam)}</td>
+      <td style="color:${r.level === 'ok' ? 'var(--ink-2)' : 'var(--err)'}">${esc(r.reason)}</td>
+    </tr>`;
+  }).join("") + (list.length > 300 ? `<tr><td colspan="8" class="empty-cell">仅展示前 300 条，完整 ${list.length} 条请点击「打开差异 Excel 台账」查看</td></tr>` : "");
+}
+async function copyYjtPerBrief() {
+  if (!state.yjtPerBrief) return;
+  await window.pywebview.api.copy_text(state.yjtPerBrief);
+  toast("已复制人员一致性核查差异播报");
+}
+
+async function runYjtPunchAudit() {
+  const r = await window.pywebview.api.start_yjt_punch_audit({
+    date: document.getElementById("yjt_punch_date").value.trim(),
+    section_id: document.getElementById("yjt_punch_section").value,
+    include_pending: document.getElementById("yjt_inc_pending").checked,
+    only_subcontractor: document.getElementById("yjt_punch_sub").checked,
+  });
+  if (!r.ok) return toast(r.msg);
+  startPolling();
+}
+function renderYjtPunchResult(res) {
+  const sm = res.summary || {};
+  state.paths.yjt_pu_xlsx = res.xlsx_path;
+  state.yjtBrief = res.brief || "";
+  state.yjtPuRows = res.rows || [];
+  state.yjtPuMode = "warn_blue";
+  document.getElementById("yjt_pu_copy").disabled = !state.yjtBrief;
+  document.getElementById("yjt_pu_xlsx").disabled = !res.xlsx_path;
+  document.getElementById("yjt_pu_legend").style.display = "flex";
+  document.getElementById("yjt_pu_filters").style.display = "flex";
+  document.getElementById("lg_yellow").textContent = `日报计划 · 作业点打卡：${sm.yellow_ok || 0}`;
+  document.getElementById("lg_green").textContent = `非日报计划 · 休息打卡：${sm.green_ok || 0}`;
+  document.getElementById("lg_blue").textContent = `无信号补卡：${sm.blue_nosignal || 0}`;
+  document.getElementById("lg_red").textContent = `异常预警：${sm.red_anomaly || 0}`;
+  document.getElementById("lg_not_in").textContent = `未签到：${sm.not_signed_in || 0}`;
+  document.getElementById("lg_not_out").textContent = `已签到未签退：${sm.signed_in_not_out || 0}`;
+  document.getElementById("lg_gray").textContent = `请假：${sm.gray_leave || 0}`;
+  const pills = document.querySelectorAll("#yjt_pu_filters .f-pill");
+  pills.forEach(p => p.classList.remove("active"));
+  if (pills[0]) pills[0].classList.add("active");
+  drawYjtPunchTable("warn_blue");
+  if ((sm.report_count || 0) === 0) {
+    toast("提示：所选日期/标段在日报系统中未查到日报记录，请确认日期或标段筛选");
+  } else {
+    toast(`实时打卡核查完成：异常 ${sm.red_anomaly || 0} 人 | 未签到 ${sm.not_signed_in || 0} 人 | 未签退 ${sm.signed_in_not_out || 0} 人`);
+  }
+}
+function filterYjtPunch(mode, el) {
+  state.yjtPuMode = mode;
+  document.querySelectorAll("#yjt_pu_filters .f-pill").forEach(p => p.classList.remove("active"));
+  if (el) el.classList.add("active");
+  drawYjtPunchTable(mode);
+}
+function drawYjtPunchTable(mode) {
+  const m = mode || state.yjtPuMode || "warn_blue";
+  let list = state.yjtPuRows || [];
+  if (m === "warn_blue") list = list.filter(r => !r.ok || r.color === "blue" || r.isNotSignedOut);
+  else if (m === "not_in") list = list.filter(r => r.isNotSignedIn);
+  else if (m === "not_out") list = list.filter(r => r.isNotSignedOut);
+  else if (m !== "all") list = list.filter(r => r.color === m);
+  const q = (document.getElementById("yjt_pu_search")?.value || "").trim().toLowerCase();
+  if (q) {
+    list = list.filter(r =>
+      (r.name || "").toLowerCase().includes(q) ||
+      (r.unit || "").toLowerCase().includes(q) ||
+      (r.planPoints || "").toLowerCase().includes(q) ||
+      (r.punchSites || "").toLowerCase().includes(q) ||
+      (r.planTeam || "").toLowerCase().includes(q)
+    );
+  }
+  const tb = document.getElementById("tb_yjt_pu");
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="9" class="empty-cell" style="color:var(--ok)">该筛选条件下暂无记录！</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.slice(0, 300).map(r => {
+    const tagCls = "yjt-" + (r.color || "gray");
+    const planTag = r.inPlan === "日报计划" ? "yjt-yellow" : "yjt-green";
+    const inCls = r.isNotSignedIn ? "err" : "ok";
+    const outCls = r.isNotSignedOut ? "warn" : (r.signOutStatus === "未签退" ? "err" : "ok");
+    return `<tr>
+      <td><span class="tag ${tagCls}">${esc(r.category)}</span></td>
+      <td><span class="tag ${planTag}">${esc(r.inPlan)}</span></td>
+      <td>${esc(r.punchStatus)}</td>
+      <td><span class="tag ${inCls}">${esc(r.signInStatus || "")}</span><div style="margin-top:3px"><span class="tag ${outCls}">${esc(r.signOutStatus || "")}</span></div></td>
+      <td><b>${esc(r.name)}</b></td>
+      <td>${esc(r.unit)}<div style="font-size:11px;color:var(--ink-3)">${esc(r.post)}</div></td>
+      <td>${esc(r.planTeam)}<div style="font-size:11px;color:var(--ink-3)">${esc(r.planPoints)}</div></td>
+      <td><b>${esc(r.punchSites)}</b><div style="font-size:11px;color:var(--ink-3)">${esc(r.punchTimes)}</div></td>
+      <td style="color:${r.ok ? 'var(--ink-2)' : 'var(--err)'}">${esc(r.note)}</td>
+    </tr>`;
+  }).join("") + (list.length > 300 ? `<tr><td colspan="9" class="empty-cell">仅展示前 300 条，完整 ${list.length} 条请点击「打开分色 Excel 台账」查看</td></tr>` : "");
+}
+async function copyYjtBrief() {
+  if (!state.yjtBrief) return;
+  await window.pywebview.api.copy_text(state.yjtBrief);
+  toast("已复制打卡核查群预警播报");
+}
+</script>
+</body>
+</html>
